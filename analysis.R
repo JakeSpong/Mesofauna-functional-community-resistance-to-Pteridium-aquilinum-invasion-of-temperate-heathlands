@@ -3265,7 +3265,7 @@ shapiro.test(x = aov_residuals)
 
 
 
-#### Invertebrate catch percetnage breakdown ----
+#### Invertebrate catch percetnage breakdown Figure 3? ----
 d <- readr::read_csv(
   here::here("data", "n = 10 Tullgren Extracts - Week 1 + 2 Extracts.csv")
 ) 
@@ -3313,6 +3313,7 @@ names(spe)[names(spe) == "Proportion Entomobryomorpha"] <- "Entomobryomorpha"
 names(spe)[names(spe) == "Proportion Poduromorpha"] <- "Poduromorpha"
 names(spe)[names(spe) == "Proportion Symphypleona"] <- "Symphypleona"
 names(spe)[names(spe) == "Proportion Neelidae"] <- "Neelidae"
+
 # Identify species columns (exclude metadata)
 species_cols <- setdiff(names(spe), c("Sample ID", "Site", "Vegetation"))
 
@@ -3322,10 +3323,26 @@ df_long <- spe %>%
                names_to = "Functional Group",
                values_to = "Percentage_of_total_mesofauna_catch")
 
-# get mean for each group, just between heather and bracken
+
+#generate significance letters
+model <- aov(Percentage_of_total_mesofauna_catch ~ Vegetation * `Functional Group`, data = df_long)
+summary(model)
+Tukey_res <- TukeyHSD(model)
+
+#print(tukey)
+#compact letter display
+cld <- multcompLetters4(anova, tukey)
+names(Tukey_res)
+
+# get mean and standard deviation for each group, just between heather and bracken
 df_summary_veg <- df_long %>%
   group_by(Vegetation, `Functional Group`) %>%
-  summarise(Mean_Proportion = mean(Percentage_of_total_mesofauna_catch, na.rm = TRUE), .groups = "drop")
+  summarise(
+    Mean_Proportion = mean(Percentage_of_total_mesofauna_catch, na.rm = TRUE),
+    SD_Proportion = sd(Percentage_of_total_mesofauna_catch, na.rm = TRUE),
+    .groups = "drop"
+  )
+
 
 # Set custom species stacking order (bottom to top)
 df_summary_veg$`Functional Group` <- factor(df_summary_veg$`Functional Group`, levels = rev(c(
@@ -3336,6 +3353,19 @@ plot_veg <- ggplot(df_summary_veg, aes(x = Vegetation, y = Mean_Proportion, fill
   labs(x = "Habitat", y = "Mean Proportional Abundance") +
   theme_minimal() +
   theme(axis.text.x = element_text(angle = 0))
+
+
+plot_veg <- ggplot(df_summary_veg, aes(x = Vegetation, y = Mean_Proportion, fill = `Functional Group`)) +
+  geom_bar(stat = "identity", position = position_dodge(), colour = "black") +
+  geom_errorbar(aes(ymin = Mean_Proportion - SD_Proportion, 
+                    ymax = Mean_Proportion + SD_Proportion),
+                position = position_dodge(width = 0.9), 
+                width = 0.25,
+                color = "black") +
+  labs(x = "Habitat", y = "Mean Proportional Abundance") +
+  theme_minimal() +
+  theme(axis.text.x = element_text(angle = 0)) 
+
 
 show(plot_veg)
 
