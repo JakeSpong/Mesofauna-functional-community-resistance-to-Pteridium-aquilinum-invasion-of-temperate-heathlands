@@ -2590,7 +2590,7 @@ d <- readr::read_csv(
   here::here("data", "2025-03-19_PCA-data.csv"), show_col_types = FALSE
 ) 
 numerical_d <- d[,-c(1:5)]
-numerical_d <- d_numerical[, -19]
+numerical_d <- numerical_d[, -19]
 numerical_d <- na.omit(numerical_d)
 # Remove columns that are entirely zeros
 numerical_d <- numerical_d[, colSums(numerical_d != 0) > 0]
@@ -2642,7 +2642,7 @@ fviz_pca_var(pca_result, col.var = "cos2",
 
 
 
-#### Functional group abundances (raw counts, all sites pooled) Figure 3 ----
+#### Functional group abundances (raw counts, all sites pooled)  ----
 d <- readr::read_csv(
   here::here("data", "n = 10 Tullgren Extracts - Week 1 + 2 Extracts.csv")
 ) 
@@ -2753,7 +2753,7 @@ shapiro.test(x = aov_residuals)
 
 
 
-#### Functional group proportional comparions, Kruskal and Dunn ----
+#### Functional group catch comparisons - Figure 3, Supp. Figure 1 ----
 d <- readr::read_csv(
   here::here("data", "n = 10 Tullgren Extracts - Week 1 + 2 Extracts.csv")
 ) 
@@ -3132,7 +3132,7 @@ d$`LnSymphypleona` <- log(d$Symphypleona + 0.001)
 d$`LnNeelidae` <- log(d$Neelidae + 0.001)
 
 #analyse the different between each group
-anova <- aov(d$LnNeelidae ~ d$Vegetation)
+anova <- aov(d$LnPoduromorpha ~ d$Vegetation)
 summary(anova)
 #extract the residuals
 aov_residuals <- residuals(object = anova)
@@ -3145,7 +3145,7 @@ shapiro.test(x = aov_residuals)
 #check homogeneity of variance
 plot(anova, 1)
 #levene test.  if p value < 0.05, there is evidence to suggest that the variance across groups is statistically significantly different.
-leveneTest(d$LnNeelidae ~ d$Vegetation)
+leveneTest(d$LnPoduromorpha ~ d$Vegetation)
 
 #use ANOVA on total mesofauna catch
 hist(d$`Total Mesofauna Catch`)
@@ -3265,7 +3265,7 @@ shapiro.test(x = aov_residuals)
 
 
 
-#### Invertebrate catch percetnage breakdown Figure 3? ----
+#### Invertebrate catch percetnage breakdown Figure 4 ----
 d <- readr::read_csv(
   here::here("data", "n = 10 Tullgren Extracts - Week 1 + 2 Extracts.csv")
 ) 
@@ -3324,15 +3324,6 @@ df_long <- spe %>%
                values_to = "Percentage_of_total_mesofauna_catch")
 
 
-#generate significance letters
-model <- aov(Percentage_of_total_mesofauna_catch ~ Vegetation * `Functional Group`, data = df_long)
-summary(model)
-Tukey_res <- TukeyHSD(model)
-
-#print(tukey)
-#compact letter display
-cld <- multcompLetters4(anova, tukey)
-names(Tukey_res)
 
 # get mean and standard deviation for each group, just between heather and bracken
 df_summary_veg <- df_long %>%
@@ -3345,14 +3336,14 @@ df_summary_veg <- df_long %>%
 
 
 # Set custom species stacking order (bottom to top)
-df_summary_veg$`Functional Group` <- factor(df_summary_veg$`Functional Group`, levels = rev(c(
-  "Mesostigmata", "Oribatida", "Astigmatina", "Prostigmata", "Entomobryomorpha", "Poduromorpha", "Symphypleona",  "Neelidae")))
+df_summary_veg$`Functional Group` <- factor(df_summary_veg$`Functional Group`, levels = c(
+ "Oribatida", "Astigmatina", "Prostigmata",  "Mesostigmata",  "Entomobryomorpha", "Poduromorpha", "Neelidae", "Symphypleona"))
 
-plot_veg <- ggplot(df_summary_veg, aes(x = Vegetation, y = Mean_Proportion, fill = `Functional Group`)) +
-  geom_bar(stat = "identity") +
-  labs(x = "Habitat", y = "Mean Proportional Abundance") +
-  theme_minimal() +
-  theme(axis.text.x = element_text(angle = 0))
+#plot_veg <- ggplot(df_summary_veg, aes(x = Vegetation, y = Mean_Proportion, fill = `Functional Group`)) +
+#  geom_bar(stat = "identity") +
+#  labs(x = "Habitat", y = "Mean Proportional Abundance") +
+#  theme_minimal() +
+#  theme(axis.text.x = element_text(angle = 0))
 
 
 plot_veg <- ggplot(df_summary_veg, aes(x = Vegetation, y = Mean_Proportion, fill = `Functional Group`)) +
@@ -3370,7 +3361,7 @@ plot_veg <- ggplot(df_summary_veg, aes(x = Vegetation, y = Mean_Proportion, fill
 show(plot_veg)
 
 # Save plots
-ggsave(path = "figures", paste0(Sys.Date(), "_mean_species_composition_raw_veg.svg"),
+ggsave(path = "figures", paste0(Sys.Date(), "_error-bars__mean_species_composition_raw_veg.svg"),
        plot = plot_veg, width = 7, height = 5, dpi = 300)
 
 # Step 4: Aggregate to Site × Vegetation: compute mean proportion per species
@@ -5034,7 +5025,7 @@ ggsave(path = "figures", paste0(Sys.Date(), "_neelidae_abundance.svg"), width = 
 
 
 
-#### Week 1 + 2 alpha diversity metrics ----
+#### Week 1 + 2 alpha diversity metrics Figure 2 ----
 d <- readr::read_csv(
   here::here("data", "n = 10 Tullgren Extracts - Week 1 + 2 Extracts.csv")
 ) 
@@ -6363,9 +6354,9 @@ cdf[is.na(cdf)] <- 0
 cdf <- as.matrix(cdf)
 
 #explanatory data frame: paramters that differed significantly.  THese have different base units so we may want to standardize them e.g. by z scoring
-#altitude, %bracken, %heather, moisture, pH, latitude, longitude, TNb, total C, total N, C:N ratio, alpha, SUVA.  Add WEOC, WEN to dataframe too, and date
-edf <- d[, c(5, 6, 7, 21, 22, 28, 29, 30, 31, 32, 33, 34, 35, 36, 78, 79, 80, 81, 82, 84)]
-
+#elevation, %bracken, %heather, moisture, pH, latitude, longitude, TNb, total C, total N, C:N ratio, alpha, SUVA.  Add WEOC, WEN to dataframe too, and date
+edf <- d[, c(5, 6, 7, 22, 28, 29, 30, 31, 32, 33, 34, 35, 36, 78, 79, 80, 81, 82, 84)]
+colnames(edf) <- c("elevation", "% bracken", "% heather", "longitude", "soil moisture", "pH", "WEOC", "WEN", "total carbon", "total nitrogen", "C:N", "alpha", "SUVA", "groundfrost days", "relative humidity", "total rainfall", "partial pressure of water vapour", "snow lying days", "sampling date")
 #PCA of edf to see if any explanatory factors are highly correlated
 correlation_check <- cor(edf)
 cor(edf)
@@ -6438,21 +6429,25 @@ pca_scores$Site <- d$Site
 pca_scores$Site <- id_map[pca_scores$Site]
 
 
-
+library(ggrepel)
 # Plot
 ggplot() +
   geom_point(data = pca_scores, aes(x = PC1, y = PC2, color = Vegetation), size = 3) +
-  geom_text(data = pca_scores, aes(x = PC1, y = PC2, label = Site), vjust = -1) +
+  geom_text(data = pca_scores, aes(x = PC1, y = PC2, label = Site), alpha = 0.3, vjust = -1) +
   geom_segment(data = loadings_scaled, aes(x = 0, y = 0, xend = PC1, yend = PC2),
                arrow = arrow(length = unit(0.3, "cm")), color = "red") +
-  geom_text(data = loadings_scaled, aes(x = PC1, y = PC2, label = Variable),
+  geom_text_repel(data = loadings_scaled, aes(x = PC1, y = PC2, label = Variable),
             color = "black", hjust = 0.5, vjust = -0.7) +
   labs(x = paste0("PC1 (", pca_var_explained[1], "%)"),
     y = paste0("PC2 (", pca_var_explained[2], "%)"),
     color = "Vegetation"
-  ) + scale_color_manual(values = c("Bracken" = "forestgreen", "Heather" = "purple")) + 
-  theme_minimal()
+  ) + scale_color_manual(values = c("Bracken" = "limegreen", "Heather" = "#AA4499")) + 
+  theme_minimal() 
 
+#do linear regressions of longitude again hydrological variables to see the strength that we can see indicated by the PCA
+# Regression model
+model <- lm(`partial pressure of water vapour` ~ longitude, data = scaled_env_data)
+summary(model)
 
 
 #assign the treatments to relevant rows of the dataframe
@@ -6463,7 +6458,7 @@ ggplot() +
 #check factors for correlation e.g. are elevation and LongitudeE correlated? seems likely!
 scaled_env_data <- as.data.frame(scaled_env_data)
 #dbRDA using normaliesd environmental factors, removed julian
-dbrda_summary <- dbrda(formula = cdf ~ `pH` + `LatitudeN` + `LongitudeE` + `NPOC (mg C g-1)` + `TNb (mg N g-1)` + `Drift Corr C (g per kg)` + `CN ratio` + `alpha` + `SUVA (L mg-1 cm-1)` + `Groundfrost days` + `Relative humidity (%)` + `Total rainfall (mm)` + `Snow lying days` , scaled_env_data, distance = "euclidean", sqrt.dist = FALSE, add = FALSE, dfun = vegdist, metaMDSdist = FALSE, na.action = na.exclude, subset = NULL)
+dbrda_summary <- dbrda(formula = cdf ~ `pH` + `longitude` + `WEOC` + `WEN` + `total carbon` + `C:N` + `alpha` + `SUVA` + `relative humidity` + `total rainfall` + `snow lying days` +`sampling date` + `partial pressure of water vapour` + `soil moisture`, scaled_env_data, distance = "euclidean", sqrt.dist = FALSE, add = FALSE, dfun = vegdist, metaMDSdist = FALSE, na.action = na.exclude, subset = NULL)
 
 
 #just the environmental factors that are significant
@@ -6480,7 +6475,7 @@ treatment <- factor(d$Vegetation, levels = unique(d$Vegetation))
 treatment_levels <- levels(treatment)
 #colours for each treatment
 #colors =c("#999999","#999999", "#E69F00", "#E69F00", "#56B4E9","#56B4E9", "#009E73","#009E73", "#CC79A7", "#CC79A7", "#0072B2","#0072B2")[seq_along(treatment_levels)]
-colors = c("#117733", "#AA4499")
+colors = c("limegreen", "#AA4499")
 #shapes for point codes
 #pchs<- c(15, 0, 16, 1, 17,2, 18, 3, 19, 4, 20, 5)[seq_along(treatment_levels)]
 pchs<- c(15, 16)[seq_along(treatment_levels)]
@@ -6495,6 +6490,77 @@ axis_labels <- paste0("dbRDA", 1:2, " (", round(var_explained[1:2], 1), "%)")
 
 
 dev.new()
+pdf("figures/2026-02-17_dbRDA_plot.pdf", width = 9, height = 7)  
+# Base plot: empty dbRDA ordination
+plot(dbrda_summary, type = "n", scaling = 2, , 
+     xlab = axis_labels[1], ylab = axis_labels[2])  # Use scaling = 2 for species-environment biplot
+
+# Add site points, colored by treatment
+for (i in seq_along(treatment_levels)) {
+  sel <- treatment == treatment_levels[i]
+  points(scores(dbrda_summary, display = "sites", scaling = 2)[sel, ], 
+         col = colors[i], pch = pchs[i], cex = cexs[i])
+} 
+# --- Add ellipses around treatment groups ---
+ordiellipse(dbrda_summary, groups = treatment, display = "sites", kind = "se", conf = 0.95, draw = "polygon", col = colors, border = colors,lwd = 1.5,lty = 1, alpha = 60)  # transparency (0–255); needs vegan >= 2.6-4
+
+
+# Add legend
+legend(x = 18, y = 18, legend = treatment_levels, 
+       col = colors, pch = pchs)
+
+# Extract biplot scores of environmental variables
+env_vectors <- scores(dbrda_summary, display = "bp", scaling = 2)
+# Scale factor to adjust vector length visually
+vec_multiplier <- ordiArrowMul(env_vectors)  # automatic scaling
+# Add arrows
+apply(env_vectors, 1, function(row) {
+  arrows(0, 0, row[1] * vec_multiplier, row[2] * vec_multiplier, 
+         length = 0.1, col = "black")
+})
+# Add vector labels
+text(env_vectors * vec_multiplier, labels = rownames(env_vectors), col = "black", pos = 4, cex = 0.8)
+
+
+dev.off()
+
+summary(dbrda_summary)
+#is the model significant?
+anova(dbrda_summary)
+#test axes for significance
+anova(dbrda_summary, by = "axis", perm.max = 500)
+#test environmental variables for significance
+anova(dbrda_summary, by = "terms", perm.max = 500)
+
+
+#ellipses for the sites only
+
+
+# Define treatment variable and convert to factor
+#treatment <- as.factor(edf$treatment)
+
+treatment <- factor(d$Site, levels = unique(d$Site))
+treatment <- factor(treatment, levels = c("Bridestones", "Scarth Wood Moor", "Brimham Moor", "Widdybanks", "Haweswater", "Whiteside"))
+# Define custom colors and point shapes (pch) for the 6 treatments
+treatment_levels <- levels(treatment)
+#colours for each treatment
+colors =c("red","orange", "yellow", "green", "blue","violet")[seq_along(treatment_levels)]
+#colors = c("limegreen", "#AA4499")
+#shapes for point codes
+#pchs<- c(15, 0, 16, 1, 17,2, 18, 3, 19, 4, 20, 5)[seq_along(treatment_levels)]
+pchs<- c(15)[seq_along(treatment_levels)]
+# Define cex values (make squares smaller, circles normal)
+cexs <- c(1.2, 1.2, 1.2, 1.2,1.2,1.2)[seq_along(treatment_levels)]  # adjust sizes as needed
+
+# Get variance explained by each axis
+eig_vals <- eigenvals(dbrda_summary)
+var_explained <- eig_vals / sum(eig_vals) * 100
+axis_labels <- paste0("dbRDA", 1:2, " (", round(var_explained[1:2], 1), "%)")
+
+
+
+dev.new()
+#pdf("figures/_2026-02-17_dbRDA_plot_sites.pdf", width = 9, height = 7)  
 # Base plot: empty dbRDA ordination
 plot(dbrda_summary, type = "n", scaling = 2, , 
      xlab = axis_labels[1], ylab = axis_labels[2])  # Use scaling = 2 for species-environment biplot
@@ -6523,8 +6589,8 @@ apply(env_vectors, 1, function(row) {
          length = 0.1, col = "black")
 })
 # Add vector labels
-text(env_vectors * vec_multiplier, labels = rownames(env_vectors), 
-     col = "black", pos = 4, cex = 0.8)
+text(env_vectors * vec_multiplier, labels = rownames(env_vectors), col = "black", pos = 4, cex = 0.8)
+
 
 dev.off()
 
@@ -6535,6 +6601,76 @@ anova(dbrda_summary)
 anova(dbrda_summary, by = "axis", perm.max = 500)
 #test environmental variables for significance
 anova(dbrda_summary, by = "terms", perm.max = 500)
+
+
+
+
+#ellipses for the sites x bracken - a complete mess
+#create new column of Vegeation:Site
+# Create a new column combining Vegetation and Site
+d$Veg.Site <- paste(d$Site, d$Vegetation, sep = "-")
+
+
+# Define treatment variable and convert to factor
+#treatment <- as.factor(edf$treatment)
+
+treatment <- factor(d$Veg.Site, levels = unique(d$Veg.Site))
+treatment <- factor(treatment, levels = c("Bridestones-Bracken","Bridestones-Heather", "Scarth Wood Moor-Bracken", "Scarth Wood Moor-Heather", "Brimham Moor-Bracken", "Brimham Moor-Heather", "Widdybanks-Bracken", "Widdybanks-Heather", "Haweswater-Bracken", "Haweswater-Heather", "Whiteside-Bracken", "Whiteside-Heather"))
+# Define custom colors and point shapes (pch) for the 6 treatments
+treatment_levels <- levels(treatment)
+#colours for each treatment
+colors =c("red", "red", "orange", "orange", "yellow", "yellow", "green", "green", "blue", "blue", "violet", "violet")[seq_along(treatment_levels)]
+#colors = c("limegreen", "#AA4499")
+#shapes for point codes
+#pchs<- c(15, 0, 16, 1, 17,2, 18, 3, 19, 4, 20, 5)[seq_along(treatment_levels)]
+pchs<- c(15, 16, 15, 16, 15, 16, 15, 16, 15, 16, 15, 16)[seq_along(treatment_levels)]
+# Define cex values (make squares smaller, circles normal)
+cexs <- c(1.2, 1.2, 1.2, 1.2,1.2,1.2, 1.2, 1.2, 1.2, 1.2,1.2,1.2)[seq_along(treatment_levels)]  # adjust sizes as needed
+
+# Get variance explained by each axis
+eig_vals <- eigenvals(dbrda_summary)
+var_explained <- eig_vals / sum(eig_vals) * 100
+axis_labels <- paste0("dbRDA", 1:2, " (", round(var_explained[1:2], 1), "%)")
+
+
+
+dev.new()
+pdf("figures/_2026-02-17_dbRDA_plot_sitesxbracken.pdf", width = 9, height = 7)  
+# Base plot: empty dbRDA ordination
+plot(dbrda_summary, type = "n", scaling = 2, , 
+     xlab = axis_labels[1], ylab = axis_labels[2])  # Use scaling = 2 for species-environment biplot
+
+# Add site points, colored by treatment
+for (i in seq_along(treatment_levels)) {
+  sel <- treatment == treatment_levels[i]
+  points(scores(dbrda_summary, display = "sites", scaling = 2)[sel, ], 
+         col = colors[i], pch = pchs[i], cex = cexs[i])
+} 
+# --- Add ellipses around treatment groups ---
+ordiellipse(dbrda_summary, groups = treatment, display = "sites", kind = "se", conf = 0.95, draw = "polygon", col = colors, border = colors,lwd = 1.5,lty = 1, alpha = 60)  # transparency (0–255); needs vegan >= 2.6-4
+
+
+# Add legend
+legend(x = 10, y = 18, legend = treatment_levels, 
+       col = colors, pch = pchs)
+
+# Extract biplot scores of environmental variables
+env_vectors <- scores(dbrda_summary, display = "bp", scaling = 2)
+# Scale factor to adjust vector length visually
+vec_multiplier <- ordiArrowMul(env_vectors)  # automatic scaling
+# Add arrows
+apply(env_vectors, 1, function(row) {
+  arrows(0, 0, row[1] * vec_multiplier, row[2] * vec_multiplier, 
+         length = 0.1, col = "black")
+})
+# Add vector labels
+text(env_vectors * vec_multiplier, labels = rownames(env_vectors), col = "black", pos = 4, cex = 0.8)
+
+
+dev.off()
+
+
+
 
 
 
