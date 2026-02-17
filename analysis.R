@@ -3516,10 +3516,10 @@ meso_plot <- ggplot(pred, aes(x, predicted, colour = group)) +
   geom_line(size = 1.2) +
   geom_ribbon(aes(ymin = conf.low, ymax = conf.high, fill = group),
               alpha = 0.2, colour = NA)  +
-  scale_colour_manual(values = c("Bracken" = "#228B22", "Heather" = "#800080")) +
-  scale_fill_manual(values = c("Bracken" = "#228B22", "Heather" = "#800080")) +
+  scale_colour_manual(values = c("Bracken" = "limegreen", "Heather" = "#AA4499")) +
+  scale_fill_manual(values = c("Bracken" = "limegreen", "Heather" = "#AA4499")) +
   labs(
-    x = "Scaled total annual rainfall",
+    x = "Scaled total annual rainfall (mm)",
     y = "Mesostigmata \nproportional abundance",
     colour = "Vegetation",
     fill = "Vegetation") +
@@ -3548,8 +3548,8 @@ orib_plot <- ggplot(pred, aes(x, predicted, colour = group)) +
   geom_line(size = 1.2) +
   geom_ribbon(aes(ymin = conf.low, ymax = conf.high, fill = group),
               alpha = 0.2, colour = NA)  +
-  scale_colour_manual(values = c("Bracken" = "#228B22", "Heather" = "#800080")) +
-  scale_fill_manual(values = c("Bracken" = "#228B22", "Heather" = "#800080")) +
+  scale_colour_manual(values = c("Bracken" = "limegreen", "Heather" = "#AA4499")) +
+  scale_fill_manual(values = c("Bracken" = "limegreen", "Heather" = "#AA4499")) +
   labs(
     x = "Scaled total rainfall (mm)",
     y = "Oribatida \nproportional abundance",
@@ -3579,8 +3579,8 @@ asti_plot <- ggplot(pred, aes(x, predicted, colour = group)) +
   geom_line(size = 1.2) +
   geom_ribbon(aes(ymin = conf.low, ymax = conf.high, fill = group),
               alpha = 0.2, colour = NA)  +
-  scale_colour_manual(values = c("Bracken" = "#228B22", "Heather" = "#800080")) +
-  scale_fill_manual(values = c("Bracken" = "#228B22", "Heather" = "#800080")) +
+  scale_colour_manual(values = c("Bracken" = "limegreen", "Heather" = "#AA4499")) +
+  scale_fill_manual(values = c("Bracken" = "limegreen", "Heather" = "#AA4499")) +
   labs(
     x = "Scaled total rainfall (mm)",
     y = "Astigmatina \nproportional abundance",
@@ -3610,8 +3610,8 @@ pros_plot <- ggplot(pred, aes(x, predicted, colour = group)) +
   geom_line(size = 1.2) +
   geom_ribbon(aes(ymin = conf.low, ymax = conf.high, fill = group),
               alpha = 0.2, colour = NA)  +
-  scale_colour_manual(values = c("Bracken" = "#228B22", "Heather" = "#800080")) +
-  scale_fill_manual(values = c("Bracken" = "#228B22", "Heather" = "#800080")) +
+  scale_colour_manual(values = c("Bracken" = "limegreen", "Heather" = "#AA4499")) +
+  scale_fill_manual(values = c("Bracken" = "limegreen", "Heather" = "#AA4499")) +
   labs(
     x = "Scaled total rainfall (mm)",
     y = "Prostigmata \nproportional abundance",
@@ -3640,8 +3640,8 @@ ento_plot <- ggplot(pred, aes(x, predicted, colour = group)) +
   geom_line(size = 1.2) +
   geom_ribbon(aes(ymin = conf.low, ymax = conf.high, fill = group),
               alpha = 0.2, colour = NA)  +
-  scale_colour_manual(values = c("Bracken" = "#228B22", "Heather" = "#800080")) +
-  scale_fill_manual(values = c("Bracken" = "#228B22", "Heather" = "#800080")) +
+  scale_colour_manual(values = c("Bracken" = "limegreen", "Heather" = "#AA4499")) +
+  scale_fill_manual(values = c("Bracken" = "limegreen", "Heather" = "#AA4499")) +
   labs(
     x = "Scaled total rainfall (mm)",
     y = "Entomobryomorpha \nproportional abundance",
@@ -3670,8 +3670,8 @@ podu_plot <- ggplot(pred, aes(x, predicted, colour = group)) +
   geom_line(size = 1.2) +
   geom_ribbon(aes(ymin = conf.low, ymax = conf.high, fill = group),
               alpha = 0.2, colour = NA)  +
-  scale_colour_manual(values = c("Bracken" = "#228B22", "Heather" = "#800080")) +
-  scale_fill_manual(values = c("Bracken" = "#228B22", "Heather" = "#800080")) +
+  scale_colour_manual(values = c("Bracken" = "limegreen", "Heather" = "#AA4499")) +
+  scale_fill_manual(values = c("Bracken" = "limegreen", "Heather" = "#AA4499")) +
   labs(
     x = "Scaled total rainfall (mm)",
     y = "Poduromorpha \nproportional abundance",
@@ -3700,8 +3700,8 @@ symp_plot <- ggplot(pred, aes(x, predicted, colour = group)) +
   geom_line(size = 1.2) +
   geom_ribbon(aes(ymin = conf.low, ymax = conf.high, fill = group),
               alpha = 0.2, colour = NA)  +
-  scale_colour_manual(values = c("Bracken" = "#228B22", "Heather" = "#800080")) +
-  scale_fill_manual(values = c("Bracken" = "#228B22", "Heather" = "#800080")) +
+  scale_colour_manual(values = c("Bracken" = "limegreen", "Heather" = "#AA4499")) +
+  scale_fill_manual(values = c("Bracken" = "limegreen", "Heather" = "#AA4499")) +
   labs(
     x = "Scaled total rainfall (mm)",
     y = "Symphypleona \nproportional abundance",
@@ -3730,8 +3730,8 @@ neel_plot <- ggplot(pred, aes(x, predicted, colour = group)) +
   geom_line(size = 1.2) +
   geom_ribbon(aes(ymin = conf.low, ymax = conf.high, fill = group),
               alpha = 0.2, colour = NA)  +
-  scale_colour_manual(values = c("Bracken" = "#228B22", "Heather" = "#800080")) +
-  scale_fill_manual(values = c("Bracken" = "#228B22", "Heather" = "#800080")) +
+  scale_colour_manual(values = c("Bracken" = "limegreen", "Heather" = "#AA4499")) +
+  scale_fill_manual(values = c("Bracken" = "limegreen", "Heather" = "#AA4499")) +
   labs(
     x = "Scaled total rainfall (mm)",
     y = "Neelidae \nproportional abundance",
