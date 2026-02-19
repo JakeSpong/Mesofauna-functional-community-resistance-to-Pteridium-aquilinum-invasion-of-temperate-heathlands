@@ -6916,3 +6916,500 @@ write.csv(ten_yr_avg, "data/hydrological-data-1km-10_yr_avg-annual.csv")
 write.csv(five_yr_avg, "data/hydrological-data-1km-5_yr_avg-annual.csv")
 write.csv(data_2024, "data/hydrological-data-1km-2024_only-annual.csv")
 
+
+
+#### fluxweb energy modelling trial ----
+library(fluxweb)
+
+d <- readr::read_csv(
+  here::here("data", "n = 10 Tullgren Extracts - Week 1 + 2 Extracts.csv")
+) 
+#order samples by ID alphabetically
+d <- arrange(d, d["Sample ID"])
+d <- as.data.frame(d)
+#replace null (empty excell cell) with "0"
+d[is.na(d)] <- 0
+#order the sites as they should appear on the graph from west to east
+d$Site <- factor(d$Site, levels = c("Whiteside", "Haweswater", "Widdybanks", "Brimham Moor", "Scarth Wood Moor", "Bridestones"))
+d$Vegetation <- factor(d$Vegetation, levels = c("Bracken", "Heather"))
+#just the mesofauna
+d <- d[,1:11]
+#change sample codes to be the same for each site
+d <- d %>%
+  mutate(`Sample ID` = str_sub(`Sample ID`, 1, 3))
+
+#define the bodymasses (Dry mass is mg) - check these against literature:
+
+#Schneider et al., 2004, Soil Biology & Biochemistry – “Size ranges of soil microarthropods”
+
+#Gan et al., 2013, Applied Soil Ecology – body mass estimates for Collembola and mites
+
+bodymass <- c(
+  Mesostigmata = 0.05,
+  Oribatida = 0.10,
+  Prostigmata = 0.03,
+  Astigmatina = 0.02,
+  Entomobryomorpha = 0.20,
+  Poduromorpha = 0.15,
+  Symphypleona = 0.12,
+  Neelidae = 0.08
+)
+
+#convert abundances to biomass
+species_cols <- names(bodymass)
+data_biomass <- d
+data_biomass[, species_cols] <- sweep(
+  d[, species_cols],
+  2,
+  bodymass,
+  "*"
+)
+
+#define interaction matrix
+species <- species_cols
+
+interaction_matrix <- matrix(0,
+                             nrow = length(species),
+                             ncol = length(species),
+                             dimnames = list(species, species))
+
+# Predation links (1 = the columnname is predating on the rowname)
+#Prostigmata preadotry on Asig, Neelidae.  Check refs:
+
+#Maraun et al., 2011, Soil Biology & Biochemistry: Trophic roles of soil microarthropods
+
+#Moore et al., 2004, Ecology: Energy channels in soil microarthropod food webs
+
+interaction_matrix[c("Oribatida","Prostigmata","Astigmatina",
+                     "Entomobryomorpha","Poduromorpha",
+                     "Symphypleona","Neelidae"),
+                   "Mesostigmata"] <- 1
+
+interaction_matrix[c("Astigmatina","Neelidae"),
+                   "Prostigmata"] <- 1
+
+#define efficiencies and metabolic rates  What this represents
+
+#  Detritivores/fungivores: 0.3–0.5 (a lot of indigestible material in detritus/fungal hyphae)
+
+#Predators: 0.7–0.8 (more efficient energy transfer)
+
+#References:
+  
+#  Hunt et al., 1987, Biology of Soil Organisms
+
+#Moore et al., 2004, Ecology
+
+#So using 0.45 for detritivores and 0.8 for predators is standard in soil fluxweb models.
+efficiencies <- rep(0.45, length(species))
+names(efficiencies) <- species
+efficiencies[c("Mesostigmata","Prostigmata")] <- 0.8
+
+#metabolic rate function.  Standard allometric scaling of metabolism:
+
+#metabolic rate ∝ biomass −0.25   
+
+#0.71 is a scaling constant (units:nergy/time per mg biomass)
+
+#Based on Brown et al., 2004, Ecology: metabolic rate scales with mass to the ¾ power → mass-specific rate scales as mass^-0.25.
+
+#This is widely used in soil food web flux calculations.
+metabolic_function <- function(biomass){
+  0.71 * biomass^(-0.25)
+}
+
+#function to build a foodweb
+build_web <- function(df_subset){
+  
+  # Mean biomass across samples
+  mean_biomass <- colMeans(df_subset[, species_cols])
+  
+  losses <- metabolic_function(mean_biomass)
+  
+  fluxing(
+    mat = interaction_matrix,
+    biomasses = mean_biomass,
+    losses = losses,
+    efficiencies = efficiencies,
+    bioms.prefs = TRUE
+  )
+}
+
+#build webs for bracken and heather
+bracken_data <- subset(data_biomass, Vegetation == "Bracken")
+flux_bracken <- build_web(bracken_data)
+#heather web
+heather_data <- subset(data_biomass, Vegetation == "Heather")
+flux_heather <- build_web(heather_data)
+
+#total system flux
+sum(flux_bracken)
+sum(flux_heather)
+
+#predator energy gain
+colSums(flux_bracken)["Mesostigmata"]
+colSums(flux_heather)["Mesostigmata"]
+
+
+
+#build site x veg webs
+
+build_web_sample <- function(sample_row){
+  
+  # Convert row to numeric named vector
+  biomass <- as.numeric(sample_row[species_cols])
+  names(biomass) <- species_cols
+  
+  # Remove zero-biomass taxa
+  present <- biomass > 0
+  
+  # If fewer than 2 taxa remain → cannot build network
+  if(sum(present) < 2) return(NA)
+  
+  biomass <- biomass[present]
+  mat_sub <- interaction_matrix[present, present]
+  eff_sub <- efficiencies[present]
+  
+  losses <- 0.71 * biomass^(-0.25)
+  
+  fluxing(
+    mat = mat_sub,
+    biomasses = biomass,
+    losses = losses,
+    efficiencies = eff_sub,
+    bioms.prefs = TRUE
+  )
+}
+
+#build a web for each sample
+sample_webs <- apply(data_biomass, 1, build_web_sample)
+
+#total system flux for each sample
+total_flux <- sapply(sample_webs, function(x){
+  if(is.list(x) || is.matrix(x)) sum(x)
+  else NA
+})
+#predator flux
+predators <- c("Mesostigmata", "Prostigmata")
+#sums the incoming energy of predators
+pred_flux <- sapply(sample_webs, function(x){
+  
+  if(!is.matrix(x)) return(NA)
+  
+  present_preds <- intersect(predators, colnames(x))
+  
+  if(length(present_preds) == 0) return(NA)
+  
+  sum(colSums(x)[present_preds])
+})
+data_biomass$total_flux <- total_flux
+data_biomass$pred_flux <- pred_flux
+
+#now do some modellig!
+library(lme4)
+
+#log transform data to get normal distribtuion
+data_biomass$log_flux <- log(data_biomass$total_flux + 1)
+model1 <- lmer(log_flux ~ Vegetation + (1|Site), data = data_biomass)
+summary(model1)
+
+#extract p values
+library(lmerTest)
+model_test <- lmer(log_flux ~ Vegetation + (1 |Site),
+                   data = data_biomass)
+summary(model_test)
+
+#plot the log fluxes
+ggplot(data_biomass, aes(Vegetation, log_flux)) +
+  geom_boxplot() +
+  facet_wrap(~Site) +
+  theme_classic()
+
+#compute connectance
+connectance <- sapply(sample_webs, function(x){
+  
+  if(!is.matrix(x)) return(NA)
+  
+  S <- nrow(x)
+  L <- sum(x > 0)
+  
+  L / (S^2)
+})
+#add to dataframe
+data_biomass$connectance <- connectance
+#model how connectance differs
+model_connect <- lmer(connectance ~ Vegetation + (1|Site),
+                      data = data_biomass)
+#more connectance under bracken?!
+summary(model_connect)
+
+
+#function to calculate trophic levels
+calc_trophic_level <- function(F){
+  
+  if(!is.matrix(F)) return(NA)
+  
+  S <- nrow(F)
+  
+  # Normalize columns (diet proportions)
+  diet <- apply(F, 2, function(col){
+    if(sum(col) == 0) return(rep(0, length(col)))
+    col / sum(col)
+  })
+  
+  diet <- t(diet)
+  
+  I <- diag(S)
+  
+  TL <- solve(I - diet, rep(1, S))
+  
+  names(TL) <- colnames(F)
+  
+  TL
+}
+#mean trophic level per sample
+mean_TL <- sapply(sample_webs, function(x){
+  
+  if(!is.matrix(x)) return(NA)
+  
+  TL <- calc_trophic_level(x)
+  
+  mean(TL)
+})
+#add to dataframe
+data_biomass$mean_TL <- mean_TL
+model_TL <- lmer(mean_TL ~ Vegetation + (1|Site),
+                 data = data_biomass)
+#mean trophc level higher under bracken?
+summary(model_TL)
+
+#interaction strength variance
+interaction_sd <- sapply(sample_webs, function(x){
+  
+  if(!is.matrix(x)) return(NA)
+  
+  sd(x[x > 0])
+})
+#add to dataframe
+data_biomass$interaction_sd <- interaction_sd
+
+model_stab1 <- lmer(interaction_sd ~ Vegetation + (1|Site),
+                    data = data_biomass)
+summary(model_stab1)
+
+
+#energy flux to predators
+model <- lmer(pred_flux ~ Vegetation + (1|Site),
+                    data = data_biomass)
+summary(model)
+
+#metwork size
+data_biomass$S <- sapply(sample_webs, function(x){
+  if(!is.matrix(x)) return(NA)
+  nrow(x)
+})
+#energy flux to predators
+model <- lmer(S~ Vegetation + (1|Site),
+              data = data_biomass)
+summary(model)
+
+#“We constructed soil microarthropod food webs using the R package fluxweb. Abundance data were converted to biomass by multiplying individual counts by mean adult dry body masses for each taxon (Table 1; Schneider et al., 2004; Gan et al., 2013). Trophic interactions were assigned based on dominant feeding relationships reported in the literature: Mesostigmata were modelled as generalist predators of smaller mites and collembolans, and predatory Prostigmata fed on Astigmatina and Neelidae (Maraun et al., 2011; Moore et al., 2004). Assimilation efficiencies were set to 0.45 for detritivores and 0.8 for predators, reflecting differences in energy conversion efficiency between detrital and animal-based diets (Hunt et al., 1987; Moore et al., 2004). Metabolic losses were calculated using the allometric function 0.71 × biomass^-0.25, consistent with established scaling relationships for small invertebrates (Brown et al., 2004). ”
+
+
+#### Senstivity Analysis ----
+library(dplyr)
+library(ggplot2)
+
+# --- Base parameters ---
+bodymass_base <- c(
+  Mesostigmata = 0.05,
+  Oribatida = 0.10,
+  Prostigmata = 0.03,
+  Astigmatina = 0.02,
+  Entomobryomorpha = 0.20,
+  Poduromorpha = 0.15,
+  Symphypleona = 0.12,
+  Neelidae = 0.08
+)
+
+efficiencies_base <- rep(0.45, length(bodymass_base))
+names(efficiencies_base) <- names(bodymass_base)
+efficiencies_base[c("Mesostigmata","Prostigmata")] <- 0.8
+
+species_cols <- names(bodymass_base)
+
+basal_scale_factors <- c(0.5, 1, 2)
+bodymass_factors <- c(0.8, 1, 1.2)
+efficiency_factors <- c(0.9, 1, 1.1)
+metabolic_factors <- c(0.8, 1, 1.2)
+
+# --- Storage for results ---
+results_sens <- list()
+
+# --- Sensitivity loop ---
+for(bm_fac in bodymass_factors){
+  for(eff_fac in efficiency_factors){
+    for(basal_fac in basal_scale_factors){
+      for(met_fac in metabolic_factors){
+        
+        # Scale parameters
+        bodymass_s <- bodymass_base * bm_fac
+        efficiencies_s <- efficiencies_base * eff_fac
+        metabolic_const <- 0.71 * met_fac
+        
+        # Convert abundances to biomass
+        data_biomass_s <- d
+        data_biomass_s[, species_cols] <- sweep(d[, species_cols], 2, bodymass_s, "*")
+        
+        # Add basal node
+        data_biomass_s$detritus <- pmax(rowSums(data_biomass_s[, species_cols]) * 5 * basal_fac, 1e-6)
+        species_all <- c("detritus", species_cols)
+        
+        # Expand interaction matrix
+        mat <- matrix(0, nrow=length(species_all), ncol=length(species_all),
+                      dimnames=list(species_all,species_all))
+        mat[species_cols, species_cols] <- interaction_matrix
+        detritivores <- c("Oribatida","Astigmatina","Entomobryomorpha","Poduromorpha",
+                          "Symphypleona","Neelidae")
+        mat["detritus", detritivores] <- 1
+        
+        # Define metabolic function
+        metabolic_function <- function(biomass){ metabolic_const * biomass^(-0.25) }
+        
+        # Assign efficiencies including basal node
+        efficiencies_full <- c(detritus = 0.45, efficiencies_s)
+        
+        # Function to build a web for a single sample
+        build_web_sample <- function(sample_row){
+          biomass <- as.numeric(sample_row[species_all])
+          names(biomass) <- species_all
+          
+          present <- biomass > 0
+          if(sum(present) < 2) return(NA)
+          
+          biomass <- biomass[present]
+          mat_sub <- mat[present, present]
+          eff_sub <- efficiencies_full[present]
+          
+          # Ensure numeric and bounded 0–1
+          eff_sub <- pmin(pmax(as.numeric(eff_sub), 0), 1)
+          
+          losses <- metabolic_function(biomass)
+          
+          # Run Fluxweb
+          fluxing(mat=mat_sub, biomasses=biomass, losses=losses, efficiencies=eff_sub, bioms.prefs=TRUE)
+        }
+        
+        # Build all sample webs
+        sample_webs <- apply(data_biomass_s, 1, build_web_sample)
+        
+        # Extract metrics
+        total_flux <- sapply(sample_webs, function(x) if(is.matrix(x)) sum(x) else NA)
+        predator_nodes <- c("Mesostigmata","Prostigmata")
+        pred_flux <- sapply(sample_webs, function(x){
+          if(!is.matrix(x)) return(NA)
+          present_preds <- intersect(predator_nodes, colnames(x))
+          if(length(present_preds)==0) return(NA)
+          sum(colSums(x)[present_preds])
+        })
+        connectance <- sapply(sample_webs, function(x){
+          if(!is.matrix(x)) return(NA)
+          S <- nrow(x); L <- sum(x>0); L/S^2
+        })
+        mean_TL <- sapply(sample_webs, function(x){
+          if(!is.matrix(x)) return(NA)
+          diet <- apply(x, 2, function(col){ if(sum(col)==0) rep(0,length(col)) else col/sum(col) })
+          diet <- t(diet)
+          TL <- solve(diag(nrow(x)) - diet, rep(1,nrow(x)))
+          mean(TL)
+        })
+        
+        # Store results
+        param_name <- paste0("bm",bm_fac,"_eff",eff_fac,"_basal",basal_fac,"_met",met_fac)
+        results_sens[[param_name]] <- data.frame(
+          total_flux=total_flux,
+          predator_flux=pred_flux,
+          connectance=connectance,
+          mean_TL=mean_TL,
+          bm_fac=bm_fac, eff_fac=eff_fac, basal_fac=basal_fac, met_fac=met_fac,
+          sample=1:nrow(data_biomass)
+        )
+      }
+    }
+  }
+}
+
+# --- Combine all results ---
+df_sens <- bind_rows(results_sens, .id="param_set")
+
+# --- Example visualization: Total flux vs Body mass scaling ---
+ggplot(df_sens, aes(factor(bm_fac), total_flux)) +
+  geom_boxplot() +
+  facet_grid(eff_fac ~ basal_fac) +
+  theme_classic() +
+  ylab("Total flux") +
+  xlab("Body mass scaling factor")
+
+library(dplyr)
+library(ggplot2)
+library(tidyr)
+
+# --- Identify baseline ---
+baseline <- df_sens %>%
+  filter(bm_fac == 1, eff_fac == 1, basal_fac == 1, met_fac == 1) %>%
+  select(sample, total_flux, predator_flux, connectance, mean_TL)
+
+# --- Join baseline to all data to compute % change ---
+df_sens_pct <- df_sens %>%
+  left_join(baseline, by = "sample", suffix = c("", "_baseline")) %>%
+  mutate(
+    pct_total_flux = 100 * (total_flux - total_flux_baseline) / total_flux_baseline,
+    pct_pred_flux  = 100 * (predator_flux - predator_flux_baseline) / predator_flux_baseline,
+    pct_connectance = 100 * (connectance - connectance_baseline) / connectance_baseline,
+    pct_mean_TL = 100 * (mean_TL - mean_TL_baseline) / mean_TL_baseline
+  )
+
+# --- Reshape for plotting ---
+df_long <- df_sens_pct %>%
+  pivot_longer(
+    cols = starts_with("pct_"),
+    names_to = "metric",
+    values_to = "pct_change"
+  ) %>%
+  mutate(
+    metric = recode_factor(as.character(metric),
+                           "pct_total_flux" = "Total flux",
+                           "pct_pred_flux" = "Predator flux",
+                           "pct_connectance" = "Connectance",
+                           "pct_mean_TL" = "Mean TL")
+  )
+
+
+# --- Summary table: mean and SD of % change by parameter ---
+summary_table <- df_long %>%
+  group_by(metric, bm_fac, eff_fac, basal_fac, met_fac) %>%
+  summarise(mean_pct = mean(pct_change, na.rm = TRUE),
+            sd_pct = sd(pct_change, na.rm = TRUE), .groups = "drop")
+
+print(summary_table)
+
+
+# --- Create a combined figure ---
+# Body mass scaling on x-axis, percent change on y-axis
+# Color for metabolic factor, facet for metric
+ggplot(df_long, aes(x=factor(bm_fac), y=pct_change, fill=factor(met_fac))) +
+  geom_boxplot(outlier.size = 0.8, alpha=0.7, position=position_dodge(width=0.8)) +
+  facet_wrap(~metric, scales="free_y") +
+  theme_classic(base_size = 14) +
+  labs(
+    x = "Body mass scaling factor",
+    y = "% Change relative to baseline",
+    fill = "Metabolic factor"
+  ) +
+  geom_hline(yintercept=0, linetype="dashed", color="red") +
+  theme(
+    strip.background = element_rect(fill="grey90", color=NA),
+    strip.text = element_text(face="bold"),
+    axis.text.x = element_text(angle=0, hjust=0.5)
+  )
+
