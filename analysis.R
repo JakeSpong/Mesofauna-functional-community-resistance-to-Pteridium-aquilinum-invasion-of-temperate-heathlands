@@ -7413,3 +7413,45 @@ ggplot(df_long, aes(x=factor(bm_fac), y=pct_change, fill=factor(met_fac))) +
     axis.text.x = element_text(angle=0, hjust=0.5)
   )
 
+
+#get minimum and maximum distance between sampling points ----
+d <- as.data.frame(readr::read_csv(
+  here::here("data", "2026-01-29_all-variables_masterfile.csv")
+))
+d <- d[-1]
+
+library("geosphere")
+library(dplyr)
+
+library(dplyr)
+library(geosphere)
+
+df_adj_nearest <- d %>%
+  group_by(Site) %>%
+  summarise(
+    adj_distances = list({
+      coords <- cbind(LongitudeE, LatitudeN)
+      n <- nrow(coords)
+      dists <- numeric(n)
+      
+      for(i in 1:n){
+        # distances from point i to all other points
+        dist_i <- distHaversine(matrix(coords[i, ], nrow=1), coords[-i, , drop=FALSE])
+        # nearest neighbor distance
+        dists[i] <- min(dist_i)
+      }
+      
+      dists
+    }),
+    .groups = "drop"
+  ) %>%
+  rowwise() %>%
+  mutate(
+    min_adj_m = min(adj_distances[[1]]),
+    max_adj_m = max(adj_distances[[1]]),
+    mean_adj_m = mean(adj_distances[[1]])
+  ) %>%
+  select(Site, min_adj_m, max_adj_m, mean_adj_m)
+
+df_adj_nearest
+
