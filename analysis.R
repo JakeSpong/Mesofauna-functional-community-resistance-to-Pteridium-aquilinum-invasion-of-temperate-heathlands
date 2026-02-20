@@ -448,10 +448,24 @@ all_bxp <- ggarrange(richness_bxp, evenness_bxp, shannon_bxp, simpson_bxp,
                      common.legend = TRUE)
 show(all_bxp)
 
+
+#linear modelling
+#now do some modellig!
+library(lme4)
+hist(log10(d$simpson))
+model1 <- lmer(simpson ~ Vegetation + (1|Site), data = d)
+summary(model1)
+
+#extract p values
+library(lmerTest)
+model_test <- lmer(richness ~ Vegetation + (1 |Site),
+                   data = d)
+summary(model_test)
+
 #### Vegetation richness ANOVAs ----
 hist(d$richness)
 #Type 1 two-way anova using data from all sites
-anova <- aov(d$richness ~ d$Vegetation*d$Site)
+anova <- aov(d$richness ~ d$Vegetation)
 #check homogeneity of variance
 plot(anova, 1)
 #levene test.  if p value < 0.05, there is evidence to suggest that the variance across groups is statistically significantly different.
@@ -908,7 +922,7 @@ legend(1.25,-0.65, legend = c("Bracken", "Heather"), fill = c("#117733",  "#AA44
 #data frame containing the independent variables (Site, Vegetation) we shall be using in our PERMANOVA
 idvs <- d[,c(2,5)]
 #run the permanova
-veg_permanova <- adonis2(spe ~ Site*Vegetation, idvs, permutations = 999, method = "bray", by = "terms")
+veg_permanova <- adonis2(spe ~ Site, idvs, permutations = 999, method = "bray", by = "terms")
 veg_permanova
 #veg_permanova indicates that Habitat and Vegetation have significant effects, with habitat explainng 26.7% of the variation and Vegetation explaining 36.0 %
 
