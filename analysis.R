@@ -15,6 +15,7 @@ library(gitcreds)
 library(broom)
 library('FactoMineR') #for PCA visualisation
 library(ggrepel) #avoid overlap in text labels when doing the PCA
+library(effectsize) #for effect sizes
 
 #### NEw Mapping of Sample Locations ----
 # library(ggplot2)
@@ -1247,6 +1248,8 @@ ggsave(path = "figures", paste0(Sys.Date(), "_total-C.svg"), width = 10, height=
 
 #Type 1 two-way anova using data from all sites
 hist(d$`Drift Corr C (g per kg)`)
+
+
 anova <- aov(d$`Drift Corr C (g per kg)` ~ d$Vegetation*d$Site)
 
 #check homogeneity of variance
@@ -5498,7 +5501,17 @@ wk1plus2[is.na(wk1plus2)] <- 0
 
 #compare abundances
 t.test(wk1$Mesostigmata, wk1plus2$Mesostigmata)
+#compute effect size
+my_t <- t.test(wk1plus2$Mesostigmata, wk1$Mesostigmata)
+cohens_d_from_t <- t_to_d(t = my_t$statistic, df_error = my_t$parameter)
+print(cohens_d_from_t)
+
 t.test(wk1$Oribatida, wk1plus2$Oribatida)
+#compute effect size
+my_t <- t.test(wk1$Oribatida, wk1plus2$Oribatida)
+cohens_d_from_t <- t_to_d(t = my_t$statistic, df_error = my_t$parameter)
+print(cohens_d_from_t)
+
 t.test(wk1$Astigmatina, wk1plus2$Astigmatina)
 t.test(wk1$Prostigmata, wk1plus2$Prostigmata)
 t.test(wk1$Entomobryomorpha, wk1plus2$Entomobryomorpha)
@@ -5513,6 +5526,11 @@ t.test(wk1$`Total Mesofauna`, wk1plus2$`Total Mesofauna`)
 wk1$`Total Invert` <- rowSums(wk1[, 4:27])
 wk1plus2$`Total Invert` <- rowSums(wk1plus2[, 4:27])
 t.test(wk1$`Total Invert`, wk1plus2$`Total Invert`)
+
+#compute effect size
+my_t <- t.test(wk1$`Total Invert`, wk1plus2$`Total Invert`)
+cohens_d_from_t <- t_to_d(t = my_t$statistic, df_error = my_t$parameter)
+print(cohens_d_from_t)
 
 #compare community composition
 
@@ -6504,7 +6522,7 @@ axis_labels <- paste0("dbRDA", 1:2, " (", round(var_explained[1:2], 1), "%)")
 
 
 dev.new()
-pdf("figures/2026-02-17_dbRDA_plot.pdf", width = 9, height = 7)  
+#pdf("figures/2026-02-17_dbRDA_plot.pdf", width = 9, height = 7)  
 # Base plot: empty dbRDA ordination
 plot(dbrda_summary, type = "n", scaling = 2, , 
      xlab = axis_labels[1], ylab = axis_labels[2])  # Use scaling = 2 for species-environment biplot
@@ -6520,7 +6538,7 @@ ordiellipse(dbrda_summary, groups = treatment, display = "sites", kind = "se", c
 
 
 # Add legend
-legend(x = 18, y = 18, legend = treatment_levels, 
+legend(x = 12, y = 23, legend = treatment_levels, 
        col = colors, pch = pchs)
 
 # Extract biplot scores of environmental variables
@@ -6553,8 +6571,21 @@ anova(dbrda_summary, by = "terms", perm.max = 500)
 # Define treatment variable and convert to factor
 #treatment <- as.factor(edf$treatment)
 
+#rename the sites
+d <- d %>%
+  mutate(Site = case_when(
+    Site == "Brimham Moor" ~ "Brimham Moor SSSI",
+    Site == "Bridestones" ~ "Bridestone Moor SSSI",
+    Site == "Haweswater" ~ "Naddle Forest SSSI",
+    Site == "Scarth Wood Moor" ~ "Scarth Wood Moor SSSI",
+    Site == "Widdybanks"        ~ "Moor House - Upper Teesdale NNR",
+    Site == "Whiteside"         ~ "Whiteside SSSI",
+    TRUE ~ Site  # keeps anything else unchanged
+  ))
+
+
 treatment <- factor(d$Site, levels = unique(d$Site))
-treatment <- factor(treatment, levels = c("Bridestones", "Scarth Wood Moor", "Brimham Moor", "Widdybanks", "Haweswater", "Whiteside"))
+treatment <- factor(treatment, levels = c("Bridestone Moor SSSI", "Scarth Wood Moor SSSI", "Brimham Moor SSSI", "Moor House - Upper Teesdale NNR", "Naddle Forest SSSI", "Whiteside SSSI"))
 # Define custom colors and point shapes (pch) for the 6 treatments
 treatment_levels <- levels(treatment)
 #colours for each treatment
@@ -6562,9 +6593,9 @@ colors =c("red","orange", "yellow", "green", "blue","violet")[seq_along(treatmen
 #colors = c("limegreen", "#AA4499")
 #shapes for point codes
 #pchs<- c(15, 0, 16, 1, 17,2, 18, 3, 19, 4, 20, 5)[seq_along(treatment_levels)]
-pchs<- c(15)[seq_along(treatment_levels)]
+pchs<- c(17, 17, 17, 17, 17, 17)[seq_along(treatment_levels)]
 # Define cex values (make squares smaller, circles normal)
-cexs <- c(1.2, 1.2, 1.2, 1.2,1.2,1.2)[seq_along(treatment_levels)]  # adjust sizes as needed
+#cexs <- c(1.2, 1.2, 1.2, 1.2,1.2,1.2)[seq_along(treatment_levels)]  # adjust sizes as needed
 
 # Get variance explained by each axis
 eig_vals <- eigenvals(dbrda_summary)
@@ -6586,11 +6617,11 @@ for (i in seq_along(treatment_levels)) {
          col = colors[i], pch = pchs[i], cex = cexs[i])
 } 
 # --- Add ellipses around treatment groups ---
-ordiellipse(dbrda_summary, groups = treatment, display = "sites", kind = "se", conf = 0.95, draw = "polygon", col = colors, border = colors,lwd = 1.5,lty = 1, alpha = 60)  # transparency (0–255); needs vegan >= 2.6-4
+ordiellipse(dbrda_summary, groups = treatment, display = "sites", kind = "se", conf = 0.95, draw = "polygon", col = colors, border = colors,lwd = 1.5,lty = 1, alpha = 80)  # transparency (0–255); needs vegan >= 2.6-4
 
 
 # Add legend
-legend(x = 10, y = 18, legend = treatment_levels, 
+legend(x = -37, y = -15, legend = treatment_levels, 
        col = colors, pch = pchs)
 
 # Extract biplot scores of environmental variables
@@ -6952,11 +6983,13 @@ d <- d[,1:11]
 d <- d %>%
   mutate(`Sample ID` = str_sub(`Sample ID`, 1, 3))
 
-#define the bodymasses (Dry mass is mg) - check these against literature:
+#define the bodymasses (Dry mass is mg) - check these against literature - don't seem to exist:
 
 #Schneider et al., 2004, Soil Biology & Biochemistry – “Size ranges of soil microarthropods”
 
 #Gan et al., 2013, Applied Soil Ecology – body mass estimates for Collembola and mites
+
+#Thakur et al 2023:  Mesostigmata (gamasina) = 20.04 micrograms dry weight, Oribatida = 2.19, Astigmata = 0.74, Prostigmata = 0.74, Symphypleona = 2.18, entomobryomorpha = (take avergae from the difference families?) , poduromorpha = , neelidae = 
 
 bodymass <- c(
   Mesostigmata = 0.05,
