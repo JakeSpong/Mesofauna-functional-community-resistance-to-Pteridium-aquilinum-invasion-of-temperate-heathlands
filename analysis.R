@@ -881,8 +881,9 @@ d <- readr::read_csv(
   here::here("data", "all-sites_field-data.csv"), show_col_types = FALSE) 
 #ensure d is a dataframe
 d <- as.data.frame(d)
-#order samples by veg
 d <- arrange(d, d["Vegetation"])
+
+
 #replace row index with sample names
 rownames(d) <- c(d$SampleID)
 #replace all NAs with 0s
@@ -892,31 +893,46 @@ d$Vegetation <- factor(d$Vegetation, levels = c("Bracken", "Heather"), labels = 
 #just the species counts
 spe <- d[,(7:21)]
 
-#k is the number of reduced dimensions
-#trymax sets the default number of iterations
+# k is the number of reduced dimensions
+# trymax sets the default number of iterations
 example_NMDS <- metaMDS(spe, distance = "bray", k = 2, maxit = 999, trymax = 500)
-#Shephard plot shows scatter around the regession between the interpoint distances in the final configuration (i.e. the distances between each pair of communities) against their original dissimilarities.  Large scatter around the line suggests the original dissimilarities are not well preserved in the reduced number of dimensions
+# Shephard plot
 stressplot(example_NMDS)
-#set dimensions of new graphics window
-#dev.new(width = 719, height = 412, unit = "px")
-#plot the NMDS
+# Plot the NMDS
 plot(example_NMDS, col = "white")
-#assign the treatments to relevant rows of the dataframe
-treat=c(rep("Bracken",60),rep("Heather",60))
-#set the colour for each treatment
-colors=c(rep("#117733",60), rep("#AA4499", 60))
-text(-1,2, paste("Stress = ", round(example_NMDS$stress, 3)))
-
+# Assign treatments to relevant rows
+treat <- c(rep("Bracken", 60), rep("Heather", 60))
+# Set colours for each treatment
+colors <- c(rep("#117733", 60), rep("#AA4499", 60))
+# Create site label lookup — maps site prefix to display number
+site_labels <- c(WHI = "1", HAW = "2", WDY = "3", BHM = "4", SWM = "5", BRI = "6")
+# Extract site prefix from row names of spe, then map to number label
+site_prefix <- sub("-.*", "", rownames(spe))
+point_labels <- site_labels[site_prefix]
+# Add stress value
+text(-1, 2, paste("Stress = ", round(example_NMDS$stress, 3)))
 for(i in unique(treat)) {
-  #we have added an if statement so we can chose which points and ellipses to plot at a time e.g. i == "Grassland Bracken".  If we want to plot all ellipses simultaneously, set i == i
   if(i == i){
-    #change the colour of each site name so samples from the same treatment have the same colour
-    orditorp(example_NMDS$point[grep(i,treat),],display="sites", col=colors[grep(i,treat)], cex=0.7,air=0.01)
-    #plots ellipse with ellipse centered on the centroid of the samples from the same treatment (and thus encapsulating 95% of the variance)
-    ordiellipse(example_NMDS$point[grep(i,treat),],draw="polygon",
-                groups=treat[treat==i],col=colors[grep(i,treat)],label=F) } }
-#specify legend manually
-legend(1.25,-0.65, legend = c("Bracken", "Heather"), fill = c("#117733",  "#AA4499"))
+    # Get the indices for this treatment
+    idx <- grep(i, treat)
+    
+    # Plot points using number labels instead of row names
+    orditorp(example_NMDS$point[idx, ], display = "sites",
+             labels = point_labels[idx],
+             col = colors[idx], cex = 0.7, air = 0.01)
+    
+    # Plot ellipse
+    ordiellipse(example_NMDS$point[idx, ], draw = "polygon",
+                groups = treat[treat == i],
+                col = colors[idx], label = F)
+  }
+}
+
+# Legend
+legend(1.24, 2.14, legend = c("Bracken", "Heather"),
+       fill = c("#117733", "#AA4499"))
+
+
 
 #save the file using Export -> Save As Image -> Width = 655, Height = 500 
 
@@ -6360,7 +6376,7 @@ ggplot() +
   labs(title = "PCA Biplot", x = "PC1", y = "PC2") +
   theme_minimal()
 
-#### PCA and dbRDA (figures 2 and 3) ----
+#### PCA and dbRDA (figures 4 and 5) ----
 d <- as.data.frame(readr::read_csv(
   here::here("data", "2026-01-29_all-variables_masterfile.csv")
 ))
@@ -6623,6 +6639,7 @@ ordiellipse(dbrda_summary, groups = treatment, display = "sites", kind = "se", c
 # Add legend
 legend(x = -37, y = -15, legend = treatment_levels, 
        col = colors, pch = pchs)
+
 
 # Extract biplot scores of environmental variables
 env_vectors <- scores(dbrda_summary, display = "bp", scaling = 2)
