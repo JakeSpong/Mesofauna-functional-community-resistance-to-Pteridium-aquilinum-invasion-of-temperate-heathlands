@@ -3498,7 +3498,7 @@ show(figure)
 
 ggsave(path = "figures", paste0(Sys.Date(), "_mesofauna_abundance_raw.svg"), width = 10, height= 5, figure)
 
-#### glmms of mesofauna function groups in response to vegetation and latitude (needs previous tab to work) ----
+#### glmms of mesofauna function groups in response to vegetation and latitude (needs previous tab to work) FIGURE 7,8 ----
 
 #df containing just sample code and longitude
 d <- as.data.frame(readr::read_csv(
@@ -7519,3 +7519,21 @@ df_adj_nearest <- d %>%
 
 df_adj_nearest
 
+
+#### mean values for key parameters ----
+d <- as.data.frame(readr::read_csv(
+  here::here("data", "2026-01-29_all-variables_masterfile.csv")
+))
+
+bracken_present <- d[d$Vegetation %in% "Heather", ]
+df <- bracken_present[c(5, 31, 32, 34, 35, 36, 38, 39, 40, 41, 42, 43, 44, 45)]
+
+summary_table <- data.frame(
+  Variable = names(df)[2:14],
+  Min = sapply(df[2:14], min, na.rm = TRUE),
+  Max = sapply(df[2:14], max, na.rm = TRUE),
+  Mean = sapply(df[2:14], mean, na.rm = TRUE),
+  row.names = NULL
+)
+
+summary_table
